@@ -1,8 +1,8 @@
 # Plan: the template's own guardrails, replacing the earlier guard plugin's
 
 Status: revision 2, after an independent review of revision 1 (2026-12-03:
-1 blocker, 5 major, 7 minor; answered at the end). For the human's approval
-before it's built. It changes guardrail files, `.claude/settings.json`,
+1 blocker, 5 major, 7 minor; answered at the end). Approved by the human on
+2026-12-03, and built on the same branch. It changes guardrail files, `.claude/settings.json`,
 `CLAUDE.md`, and `.github/workflows/`.
 
 This plan doesn't name the earlier plugin or spell out its file paths: it's

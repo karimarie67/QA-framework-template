@@ -1,0 +1,21 @@
+# Name search and hooks, 2026-12-03T16:58Z
+## git ls-files -s .githooks
+(as staged for the commit)
+100755 00bf4c651634a3dcaa273ec4c7a64799714a7e8f 0	.githooks/commit-msg
+100755 4e2f591bc23f9ded8f053a1164784bc35ba38cc8 0	.githooks/pre-commit
+100755 c5155c4ea87e1bdaf9fcb0a8a9114be418252f1a 0	.githooks/pre-push
+## Plugin-name search: git grep -i for the name, lines matching atlassian filtered out
+matching lines: 0
+## Leak search over the files this change touches (case-insensitive)
+boost: docs/qa-handbook.md (its existing note that it was extracted from the Boost.org handbook, unchanged by this PR; an untracked local-state file also matched and isn't committed)
+stage\.: none
+maildev: none
+C++ Alliance: none
+boost-qa: none
+site-guard: none
+guarded-test: none
+network guard: none
+staging-write: none
+write spec: none
+bypassCSP: none
+csp-reports: none

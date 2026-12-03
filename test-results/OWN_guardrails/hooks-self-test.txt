@@ -1,0 +1,19 @@
+ok    pre-commit is executable
+ok    commit-msg is executable
+ok    pre-push is executable
+ok    commit-msg refuses a non-conventional subject
+ok    commit-msg refuses a subject over 100 characters
+ok    commit-msg passes a conventional subject
+ok    commit-msg passes a breaking-change marker and a scope
+ok    commit-msg passes a fixup commit
+ok    pre-commit refuses a staged .env
+ok    pre-commit refuses a saved login session
+ok    pre-commit passes .env.example
+ok    pre-commit refuses a secret gitleaks finds
+ok    pre-commit passes a clean change
+ok    pre-push refuses a push to main
+ok    pre-push refuses HEAD:main
+ok    pre-push passes a feature branch
+ok    pre-push refuses a force push
+ok    pre-push refuses a remote branch deletion
+hooks-self-test: all checks passed

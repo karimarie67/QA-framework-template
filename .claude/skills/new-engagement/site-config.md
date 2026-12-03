@@ -67,7 +67,8 @@ update `tests/unit/` to match. Two exceptions:
 ## Logins and test data
 
 The brief says which accounts the tests may use. Never write a password into
-the repo: the Atlas guard blocks any file write that holds one, and a pushed
+the repo: the pre-commit hook and the CI secret scan (gitleaks) refuse a
+commit that holds one, and a pushed
 secret can only be removed by rewriting history. A demo site that prints its
 password on the page (a practice store, say) is read from the page when the
 test runs, so it's never in the repo at all.

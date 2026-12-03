@@ -10,9 +10,9 @@
  *   2. Set the Status field's options to the "## States" table of
  *      docs/agents/issue-tracker.md, in order, with each meaning as its description.
  *   3. Link the project to the repo.
- *   4. Print each state's option id. The ids of the human-only states belong in
- *      .atlas/manifest.json `human_only_state_ids` (a guardrail change: see
- *      docs/agents/guardrails.md).
+ *   4. Print each state's option id, for reference: the human-only states are
+ *      kept human-only by the rules in CLAUDE.md and the permission rules
+ *      (docs/agents/guardrails.md).
  *
  * Needs the gh CLI with the `project` scope: gh auth refresh -h github.com -s project
  *

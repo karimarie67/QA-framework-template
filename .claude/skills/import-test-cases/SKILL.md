@@ -106,8 +106,8 @@ customer data, and a pushed file can't be taken back (`shared-rules.md`). Check
 `gh repo view --json isPrivate`, and have the human skim the file.
 
 If the file holds a password, even a public demo one, don't commit it: the
-Atlas guard blocks any file that holds a password, and `cases.json` would copy
-it into the repo too. Don't edit or re-save the client's file either, since
+pre-commit hook (gitleaks) refuses a commit that holds one, and `cases.json`
+would copy it into the repo too. Don't edit or re-save the client's file either, since
 that changes its `sha256`. Ask the client, or the human standing in for them,
 for a fresh file with the password replaced (for example "the password shown
 on the login page"), under a new name such as `<name>-v2.csv`. Check it with
@@ -349,8 +349,11 @@ Those two fields are sections of the issue body. Read the body with `gh issue
 view <n> --json body --jq .body`, edit the two sections in a scratch file, and
 write it back with `gh issue edit <n> --body-file <scratch file>`.
 
+Then refresh the dated counts line in the README's "Where things stand"
+(new-engagement, "The README"), in the same PR as the relabel's log entry.
+
 **Done when:** every merged case's issue is `test-automated`, with both fields
-filled in.
+filled in, and the README's counts line is current.
 
 ### 8. Report and reconcile
 

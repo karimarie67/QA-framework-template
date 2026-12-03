@@ -36,17 +36,13 @@
 ehthumbs.db
 Thumbs.db
 
-# atlas-v3:gitignore:start
+# Claude Code's working copies.
 .claude/worktrees/
-.claude/atlas-state/
-# Test evidence stays committable even where a team rule would ignore it.
-# Both lines are needed: the first re-includes the directory (git will not
-# descend into an ignored one), the second re-includes what is inside it.
-# Neither can help if an ANCESTOR directory is ignored; git cannot
-# re-include anything under an excluded parent.
+# Committed proof of work: keep test-results/ trackable even if a broader
+# rule above ever ignores it. The first line re-includes the folder, the
+# second what's in it.
 !test-results/
 !test-results/**
-# atlas-v3:gitignore:end
 
 # Local-only logs and captured artifacts
 /test-logs.txt
@@ -64,3 +60,9 @@ playwright-report/
 # Saved login sessions (tests/auth.setup.js): they log whoever holds them in.
 # Never committed, never evidence, never a CI artifact.
 playwright/.auth/
+
+# Live secrets for a local run: .env holds the test account's credentials.
+# .env.example, the template for it, is committed.
+.env
+.env.*
+!.env.example

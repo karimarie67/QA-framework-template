@@ -20,14 +20,14 @@ only you can do (approving guardrail edits, board views, client agreement).
 Run it from a clone of this template. It creates the new repo (private for a
 real company's site) and carries on there, in eight steps:
 
-1. Create the repo, and rename the Atlas framing to it
-2. Probe the site and draft the brief
+1. Create the repo, and rename the framing to it
+2. Probe the site, draft the brief, and write the Engagement's README
 3. Replace the Site config, and prove every test
 4. Labels, the project board, and the issue form links
 5. Browser tests in CI on every push and PR
 6. File the findings
 7. Stories and test cases (or `/import-test-cases`)
-8. Close out: the dashboard, the README, and the client agreement
+8. Close out: the dashboard, the README brought up to date, and the client agreement
 
 Run it again in an Engagement repo and it reads the log and carries on from the
 first step not done. Its supporting files, read along the way:
@@ -58,7 +58,8 @@ resumes where it stopped and never creates anything twice.
 
 - `gh` signed in, with access to the client repo, and Node with
   `npm install` and `npx playwright install chromium` run.
-- Git hooks active in the repo: `git config core.hooksPath .githooks`
-  (`/new-engagement` step 1 asks you to).
+- Git hooks active in the repo: `git config core.hooksPath .githooks`, and
+  gitleaks 8.19 or later installed, since the pre-commit hook refuses every
+  commit without it (`/new-engagement` step 1 asks you to).
 - The site's URL, and what the tests may do there. Step 2 asks; on a live site
   with no staging copy the default is read-only.

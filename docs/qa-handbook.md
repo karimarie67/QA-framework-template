@@ -309,8 +309,8 @@ Conventions:
   against the project's `baseURL`.
 - Use `page.waitForTimeout()` as a fix for timing. Wait for the condition
   instead.
-- Commit credentials. Real secrets go in CI secrets (the Atlas guard also
-  refuses them in files an agent writes). For a public demo account, read the
+- Commit credentials. Real secrets go in CI secrets (gitleaks also refuses
+  them at commit, and the CI secret scan on every push). For a public demo account, read the
   credential from where the site publishes it rather than copying it in.
 - Skip a test without an issue that says why.
 

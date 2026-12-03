@@ -16,6 +16,9 @@
  *    that fits its file, and nothing that would fool --grep
  *    (scripts/tag-check.js).
  *
+ * 5. Confirms an Engagement's README.md describes the Engagement, not the
+ *    template, and keeps its Guardrails section (scripts/readme-check.js).
+ *
  * This is not a syntax linter. `node --check` was considered and rejected:
  * on a `.js` file containing an `import` statement, Node's module-syntax
  * auto-detection fires before `--check`'s validation and makes it exit 0
@@ -29,6 +32,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findMissingSpecReferences } from './spec-references.js';
 import { findTagProblems } from './tag-check.js';
+import { findReadmeProblems } from './readme-check.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -179,12 +183,23 @@ function checkTags(report) {
   console.log('OK: every test has exactly one suite tag that fits its file, and nothing would fool --grep.');
 }
 
+function checkReadme() {
+  const problems = findReadmeProblems(repoRoot);
+  if (problems.length > 0) {
+    console.error('FAIL: the README (scripts/readme-check.js):');
+    for (const p of problems) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+  console.log('OK: the README is the Engagement\'s, with its Guardrails section (or this is the template).');
+}
+
 async function main() {
   await checkModuleImports();
   const { fileNames, report } = listDiscoveredSpecs();
   checkExpectedSpecsPresent(fileNames);
   checkSpecReferences();
   checkTags(report);
+  checkReadme();
   console.log('template-check: PASS');
   process.exit(0);
 }
