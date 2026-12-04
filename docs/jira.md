@@ -54,10 +54,10 @@ test('TC_CART_001 The cart keeps its items after a reload', {
   will still file things on GitHub. Otherwise remove them, and point
   `config.yml`'s contact links at the Jira project, so nobody files a ticket in
   the wrong place.
-- **The Atlas tracker policy** (`docs/agents/issue-tracker.md`) says
-  `Tracker type: github`. Re-run the `setup-atlas` skill and choose Jira, so
-  the agents read and write tickets there. It's a guardrail change, so it's a
-  hand-off: a human approves it.
+- **The tracker policy** (`docs/agents/issue-tracker.md`) says
+  `Tracker type: github`. Rewrite it for Jira (how to read, create, comment on
+  and transition tickets), so the agents read and write tickets there. The
+  human approves the change.
 
 ## The skills, step by step
 

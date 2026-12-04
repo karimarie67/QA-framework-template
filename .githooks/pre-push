@@ -1,10 +1,45 @@
-#!/bin/sh
-dir=$(cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=/dev/null
-. "$dir/_atlas_python.sh"
-if [ -z "$ATLAS_PYTHON" ]; then
-  echo "BLOCKED: .githooks/pre-push found no working Python interpreter (tried python3, py -3, python)" >&2
-  exit 1
-fi
-# shellcheck disable=SC2086
-exec $ATLAS_PYTHON "$dir/pre-push.py" "$@"
+#!/usr/bin/env bash
+# pre-push: changes reach main, develop, and master only through a pull
+# request, and nothing on the remote is deleted or rewritten from here.
+#
+# Git passes one line per ref on stdin:
+#   <local-ref> <local-sha> <remote-ref> <remote-sha>
+# This refuses a line when:
+# - the remote ref is refs/heads/main, develop, or master (so HEAD:main is
+#   caught as well as main);
+# - the local sha is all zeros: the push deletes the remote ref;
+# - the remote ref exists and its commit isn't an ancestor of what's pushed
+#   (a force push), or isn't known here (fetch first).
+#
+# Activate once per clone: git config core.hooksPath .githooks
+# Tested by scripts/hooks-self-test.sh.
+set -euo pipefail
+
+protected='^refs/heads/(main|develop|master)$'
+zeros='^0+$'
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_ref:-}" ] || continue
+  if [[ $remote_ref =~ $protected ]]; then
+    echo "pre-push: refusing to push to ${remote_ref#refs/heads/}: changes land through a pull request." >&2
+    status=1
+    continue
+  fi
+  if [[ $local_sha =~ $zeros ]]; then
+    echo "pre-push: refusing to delete ${remote_ref} on the remote." >&2
+    status=1
+    continue
+  fi
+  if ! [[ $remote_sha =~ $zeros ]]; then
+    if ! git cat-file -e "${remote_sha}^{commit}" 2> /dev/null; then
+      echo "pre-push: the remote's ${remote_ref} has commits this clone doesn't have; fetch first (refusing what may be a force push)." >&2
+      status=1
+    elif ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+      echo "pre-push: refusing to rewrite ${remote_ref} (a force push)." >&2
+      status=1
+    fi
+  fi
+done
+
+exit "$status"

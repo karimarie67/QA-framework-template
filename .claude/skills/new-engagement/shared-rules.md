@@ -9,7 +9,9 @@ once, so the two can't drift apart. Read this file before the first step.
 
 1. `git fetch`, then branch from `origin/main`. Every step appends to the same
    log, so a stale base is a merge conflict.
-2. Do the step. Run the commands it names and read their output.
+2. Do the step. Run the commands it names and read their output. If the step
+   changes something the README describes, update the README in the same
+   step (new-engagement, "The README").
 3. Append the step's entry to `docs/engagement-log.md` (see "The log").
 4. Commit. The subject is `type(scope): subject`, at most 100 characters, with
    a lowercase scope, and the type is one the hook accepts: `feat`, `fix`,
@@ -43,10 +45,11 @@ was.
 A **hand-off** is work only the human can do. Stop, show the exact command,
 clicks, or output, say why it's theirs, and confirm the result before logging
 it. Every skill's own list of hand-offs comes on top of two that are always
-there: merging each PR, and approving any edit to a guardrail file
-(`.atlas/manifest.json`, `.claude/settings.json`, `.claude/hooks/**`,
-`.githooks/**`) or to `CLAUDE.md`. Auto mode may refuse such an edit outright.
-When it does, stop and leave the edit to the human.
+there: merging each PR, and approving any edit the permission rules ask
+about: `CLAUDE.md`, `.claude/settings.json`, `.claude/settings.local.json`,
+`.githooks/**`, `.github/workflows/**` (so step 5's `qa-test.yml` edit is
+one), and `scripts/hooks-self-test.sh`. Auto mode may refuse such an edit
+outright. When it does, stop and leave the edit to the human.
 
 ## Before you touch the tracker or write acceptance criteria
 
@@ -123,7 +126,7 @@ Resumable recipes, so that running a step twice never doubles anything:
   past it, such as submitting a form on a read-only site, stops there.
 - **Files the agent must not commit.** Client-supplied files can carry
   credentials or personal data. Check `gh repo view --json isPrivate` and have
-  the human skim the file first. The Atlas guard and gitleaks catch known
+  the human skim the file first. gitleaks, at commit and in CI, catches known
   secret shapes, not everything.
 
 ### A new spec file is its own reviewed change
@@ -134,13 +137,14 @@ inputs, and a place in `scripts/template-check.js`'s spec list. It touches
 
 - **During kickoff** (`/new-engagement` steps 3 and 5), the step's own PR is
   where the human reviews it.
-- **After kickoff**, it's its own change, and it's red-teamed *before* it's
-  built. `/atlas-red-team` reviews planning documents, not a finished PR, so
-  first write the plan: a short spec or ticket that says what the new spec
-  covers, which CI, dashboard, and `template-check` edits it needs, and what
-  could go wrong. Give the path of that file to `/atlas-red-team` (for example
-  `/atlas-red-team docs/plans/new-spec.md`), and build only after it passes.
-  Never fold the change into a batch PR.
+- **After kickoff**, it's its own change, and it's reviewed *before* it's
+  built (`docs/agents/planning.md`). First write the plan,
+  `docs/plans/<name>.md`: what the new spec covers, which CI, dashboard, and
+  `template-check` edits it needs, and what could go wrong. Give it to an
+  independent reviewer, a fresh agent that sees only the plan, the files it
+  changes, and the rules, never the conversation. Answer every finding in the
+  plan, and build only once the human approves it. Never fold the change into
+  a batch PR.
 
 ## Proof of work
 

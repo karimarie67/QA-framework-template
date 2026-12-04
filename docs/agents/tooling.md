@@ -1,34 +1,27 @@
-<!-- atlas-v3:tooling:start -->
-# Repository tooling and plugin capabilities
+# Tools and plugins
 
-This document is the authoritative registry of repository capability status and
-usage constraints. A listed capability is not blanket permission and never
-overrides repository policy, approvals, or guardrails.
+What this repo's work relies on, and what's optional. A tool listed here is no
+permission to do something the rules forbid.
 
-Read this guide before work that depends on a cloud provider, infrastructure
-tool, language server, browser driver, source host, tracker, or current
-third-party library documentation.
+## Needed
 
-| Plugin | Status | Why it applies | Use when | Prerequisites | Install or state |
-|---|---|---|---|---|---|
-| `playwright` | recommended | Playwright configuration and tests were detected. | Driving browser workflows and capturing UI evidence for smoke/regression work. | none | `/plugin install playwright@claude-plugins-official` |
-| `github` | recommended | The repository remote is hosted on GitHub. | Repository, pull-request, issue, and review operations on GitHub. | none | `/plugin install github@claude-plugins-official` |
-| `context7` | recommended | Versioned third-party dependency (@playwright/test) detected. | Checking current, version-specific Playwright API behavior. | none | `/plugin install context7@claude-plugins-official` |
-| `typescript-lsp` | unavailable | JavaScript configuration detected, but the typescript-language-server binary is not installed on this machine. | Navigating and editing JS/TS with language-server diagnostics, once the prerequisite is installed. | typescript-language-server | `/plugin install typescript-lsp@claude-plugins-official` |
-| `pyright-lsp` | declined | No Python source was found in this repository; discovery's candidate was a false positive. | N/A | pyright-langserver | `/plugin install pyright-lsp@claude-plugins-official` |
+| Tool | For | Install |
+|---|---|---|
+| Node.js (`engines` in `package.json`) and npm | everything | nodejs.org, or your package manager |
+| Playwright browsers | the specs | `npx playwright install chromium firefox` |
+| gitleaks 8.19 or later | the pre-commit hook and the hooks' self-test | `brew install gitleaks` (or a release from github.com/gitleaks/gitleaks) |
+| GitHub CLI (`gh`) | issues, PRs, the board | `brew install gh`; the board needs the `project` scope |
+| Docker | only the visual specs (`npm run test:visual`) | Docker Desktop |
 
-`installed` means setup verified the plugin is enabled and any named binary is
-available. `recommended` means the repository signals match but installation
-still needs human approval. `declined` and `unavailable` are explicit outcomes,
-not permission to pretend the capability exists.
+## Optional Claude Code plugins
 
-Use Context7 when it is installed and a plan or implementation relies on
-version-specific external library or framework behavior. Otherwise consult the
-primary official documentation and record the source and version used.
+| Plugin | Useful for |
+|---|---|
+| `playwright` | driving a browser by hand while probing a page |
+| `github` | repository, issue, and PR work through MCP instead of `gh` |
+| `context7` | checking version-specific Playwright API details |
 
-Use language-server plugins during code navigation and editing; they supplement
-rather than replace the repository's lint, typecheck, and test commands. Use
-browser plugins only when a UI or browser run surface exists. Provider, source-
-host, tracker, and browser plugins never override Atlas guardrails, repository
-permissions, approval policy, or human-only actions.
-<!-- atlas-v3:tooling:end -->
+Use a plugin only to make the same work easier: it never overrides the
+repository's rules, approvals, or human-only actions. When behaviour depends on
+a library's version, check that version's documentation and note which you
+used.

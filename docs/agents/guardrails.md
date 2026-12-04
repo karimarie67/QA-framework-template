@@ -1,142 +1,115 @@
-<!-- atlas-v3:guardrails:start -->
-# Atlas guardrails and hooks
+# Guardrails
 
-`CLAUDE.md` declares the repository's cross-cutting guardrails and routes agents
-here for their authoritative enforcement, activation, exception, and
-troubleshooting rules.
+`CLAUDE.md` states the rules. This says how they're enforced, what each layer
+can't catch, and how to change one. Everything here is in this repo, built from
+Claude Code's own settings and open-source tools.
 
-## Layers and failure behavior
+## The three layers
 
-- Claude `PreToolUse` enforcement blocks live secret access, secret material,
-  destructive or bypassing git, remote/credential tampering, protected-branch
-  pushes, unsafe egress, and human-only merge actions. It fails closed.
-- That enforcement covers commands issued in this session. It does not evaluate
-  what runs on a remote host or inside a container: `ssh <host> <command>` and
-  `docker exec <container> <command>` are judged as the local `ssh` or `docker`
-  call, and the command they carry is never parsed. So
-  `ssh prod-host git push --force origin main` is allowed here and runs on the
-  remote host. What governs that host is the credential that reaches it, not
-  this hook.
-- Cloud and infrastructure mutation is denied by default; plan, validate, show,
-  diff, and confirmed read-only commands remain available. An exception must be
-  durable, narrowly scoped, attributable, environment-specific, and time-bounded.
-- Claude's native session and subagent transcripts remain the source for
-  retrospective tool-call and token analysis; Atlas does not duplicate commands
-  or credentials into repository-local audit logs.
-- Git pre-commit checks secret-bearing paths and uses gitleaks when available,
-  with a documented lower-strength added-line fallback.
-- Git pre-push evaluates resolved refspecs and blocks protected branches and
-  remote deletion. Commit-msg enforces the configured conventional subject.
-- Atlas verification remains failed until every configured repository has the
-  committed git-hook path active.
+1. **Claude Code permission rules** (`.claude/settings.json`). They apply to
+   the agent's own tool calls:
+   - **deny:**
+     - reading or editing the live secret files: `.env`, `.env.local`,
+       `.env.*.local`, `.env.staging`, `.env.production`, and
+       `playwright/.auth/`;
+     - editing `.git/` (reading it is allowed, to check `core.hooksPath` in
+       `.git/config`);
+     - force pushes, `--no-verify`, `git commit -n`, pushes to `main`,
+       `develop` or `master` (by `origin <branch>`, `-u`,
+       `--set-upstream`, or `<ref>:<branch>`), and remote branch deletion;
+     - `git -c` and `git -C`, and changing hooks, remotes, URLs or
+       credentials through git config;
+     - `chmod` or `rm` of the hooks;
+     - `git reset --hard`, `git clean`, `git checkout --`/`-f`,
+       `git branch -D`, and `git stash drop`/`clear`;
+     - `gh pr merge`, `glab mr merge`, merge calls through `gh api`,
+       `gh auth`, and `gh secret`;
+     - cloud and infrastructure changes.
+   - **ask:**
+     - `git restore` and `git worktree remove`;
+     - `gh issue close`, `gh project item-edit`, `gh api graphql`, and
+       `gh api` with an explicit method, so the human-only board states stay
+       human;
+     - edits to `CLAUDE.md`, the settings files, `.githooks/`,
+       `.github/workflows/`, and `scripts/hooks-self-test.sh`.
 
-Secret templates such as `.env.example`, `.env.sample`, `.env.template`, and
-public keys remain accessible. Live secret files do not.
+   `tests/unit/settings.test.js` pins the most important of these entries.
+2. **Git hooks** (`.githooks/`, bash). They apply to every commit and push
+   from a clone that activated them:
+   - **`pre-commit`** refuses staged live-secret files: `.env` and its
+     variants (but the templates), saved login sessions, `.npmrc`,
+     `.pypirc`, credentials files, and private keys. Then it runs
+     `gitleaks git --staged --redact`. It refuses the commit if gitleaks
+     finds anything, or isn't installed (version 8.19 or later).
+   - **`commit-msg`** requires a conventional subject, `type(scope)?!?:
+     summary`, of 100 characters at most. Merge, revert, `fixup!`, `squash!`
+     and `amend!` subjects pass.
+   - **`pre-push`** refuses:
+     - a push to `main`, `develop` or `master` (`HEAD:main` included);
+     - deleting a remote branch;
+     - rewriting one (a force push), or pushing over remote commits this
+       clone hasn't fetched.
+3. **The CI secret scan** (`.github/workflows/secret-scan.yml`) runs gitleaks
+   over the commits each push or PR adds, on every branch. The gitleaks
+   release is pinned and checked against its checksum. This catches what a
+   clone without the hooks committed.
 
-Claude permission precedence is `deny` over `ask` over `allow`, regardless of
-specificity. A permission mode that suppresses prompts may bypass interactive
-`ask`; it cannot override `deny` or an enforcement hook.
+## What each layer can't catch
 
-## Activation and verification
+- **The permission rules are patterns, not a parser.** They can't see:
+  - a shell `cat .env`, or a shell write to `.git/config` (which could reset
+    `core.hooksPath`);
+  - a secret written into an ordinary file, or sent out by a command;
+  - a push to a protected branch, or a commit skipping hooks, phrased in a
+    way no pattern matches (combined short flags such as `git commit -anm`);
+  - `gh api` routes other than those asked above;
+  - edits inside `.claude/worktrees/` copies of the repo.
 
-A human activates committed git hooks. Where no other hook path was configured:
+  A permission mode that suppresses prompts can skip an `ask`.
+- **The permission rules can't inspect an MCP tool's arguments.** A GitHub,
+  tracker or cloud MCP server could merge a PR, change credentials, move a
+  board item into `In QA` or `Done`, write to a protected branch, or carry a
+  secret. When such a server is installed, deny its merge and branch-write
+  tools by name in `.claude/settings.json` (for example
+  `mcp__github__merge_pull_request`). The rest rests on the rules in
+  `CLAUDE.md` and the backstops.
+- **The git hooks only run where they're activated,** and anyone can skip
+  them on their own machine.
+- **The CI scan doesn't see the dashboard bot's commits.** They're pushed
+  with `GITHUB_TOKEN`, which triggers no workflow. They're generated files.
+- **Branch protection on GitHub depends on the repo.** GitHub Free gives a
+  public repo, like this template, branch protection and rulesets, and gives
+  a private repo on Free neither. Where there's none, `main` is protected by
+  the pre-push hook and the deny rules. A ruleset that requires a PR for
+  `main` would also stop CI's `update-dashboard` job, which pushes the
+  dashboard straight to `main`: give that job's token a bypass, or leave the
+  rule off.
+
+So these rules hold even where no layer would catch a breach: never read a
+secret file by any route, never push to a protected branch by any spelling,
+and never merge or move a board item into a human-only state by any tool.
+
+## Activation, once per clone
 
 ```bash
 git config core.hooksPath .githooks
+brew install gitleaks        # or your platform's package; 8.19 or later
 ```
 
-Run these commands from the Atlas workspace root, then run `/setup-atlas`
-verification afterward. Each generated hook also supports `--self-test`. Never
-activate hooks silently during setup.
+The agent can't run the first command; the permission rules deny it. Check it
+in `.git/config`. To test the hooks: `bash scripts/hooks-self-test.sh`, which
+`npm run test:unit` also runs.
 
-Where a hook path or a hook manager (husky, pre-commit, lefthook) was already
-configured, that command is not the answer: pointing `core.hooksPath` at
-`.githooks` detaches every check the existing manager ran, and nothing reports
-it — its files stay on disk and its checks simply stop. Setup records the
-human's decision instead, as `guardrails.hook_activation`: `standard` (Atlas's
-path becomes the configured one), `chain` (the existing manager keeps the
-configured path and calls `.githooks/<hook>` from its scripts, including when a
-human wires that themselves), or `skip` (Atlas's git hooks stay inactive).
-Verification fails rather than reporting green when the configured path shows
-Atlas displaced the pre-existing one recorded at setup without a decision that
-covers it.
+## Changing a guardrail
 
-## Transcripts and privacy
-
-Claude's native session and subagent transcripts already contain tool calls,
-results, and token usage. Atlas does not copy that sensitive data into local
-repository audit logs. Apply the organization's access and retention policy to
-Claude transcripts. A compliance-grade audit trail requires an external,
-access-controlled or append-only sink rather than agent-writable repository files.
-
-## Secret-scanner suppression
-
-No inline suppression marker exists for the secret-content scanner, by
-design. Parsing plus the quoted-literal requirement in the secret-content
-patterns removes every reported false-positive class: an assignment whose
-*value* is code (a keyword argument or local named for a credential, assigned
-the result of a resolver or hashing call) no longer matches, and prose that
-merely names or quotes a guarded command or secret-shaped key no longer
-matches either. For the residual case — a document that must contain a
-realistic quoted secret-shaped literal — the workaround is assembling the
-literal at runtime or splitting it across tokens, the same technique this
-repository's own tests use, rather than a suppression marker.
-
-## Customizing and maintaining the installed guardrail files
-
-Once installed, `.claude/hooks/**`, `.claude/settings.json`, `.githooks/**`,
-and `.atlas/manifest.json` are self-protected on two surfaces, and the two
-carry different verdicts deliberately:
-
-- Claude Write/Edit/NotebookEdit on those paths **ask**: the human sees the
-  exact diff and approves or refuses the change. This is how a team tailors
-  the guardrails to its own risk posture. The accepted cost is that a
-  permission mode which suppresses prompts also suppresses this one.
-- Shell-level writes stay **denied** by the enforcement hook, which no
-  permission mode overrides: redirection, `tee`, `dd`, `cp`, `mv`, in-place
-  editors, removal, interpreter `-c`/`-e` program text, `curl -o`/`wget -O`,
-  `patch`, `git apply`, and archive extraction. They show no diff and require
-  no approval, and the file tools above cover every legitimate edit.
-
-An approved edit initially diverges the installed copy from its recorded
-hash, so `verify` reports it and names the remediation: record it. There is no
-`scripts/atlas_scaffold.py` to run directly in this repository — it lives
-inside the Atlas plugin's own installation, not this checkout, so a bare
-relative path does not resolve in a plain shell. Ask Claude Code to run the
-`setup-atlas` skill's adopt step (not a full setup or refresh): give it the
-file path, the approval reference (a ticket or comment URL), and the
-approver's name. The skill resolves the scaffolder's `adopt` command from the
-plugin's own installation and hashes the current content itself.
-
-Adoption ties the customization to the approval event that authorized it and
-makes it durable. `verify` then reports the file as `customized` — a
-sanctioned state, distinct from tampering, with its self-tests still running —
-setup reruns preserve the edit instead of conflicting on it, and when a plugin
-upgrade moves the canonical asset past the adopted one, the next `apply`
-raises a conflict for deliberate re-resolution rather than silently keeping
-either side. Editing the file again after adoption is tampering until it is
-re-adopted; the recorded hash is what makes those two distinguishable.
-
-The approval reference is attribution by assertion: the scaffolder records the
-URL and approver it is given and does not verify them against the event. It is
-a durable, reviewable record, not proof.
-
-For plugin maintainers the durable path is still the `assets/scaffold/` source
-(or, for settings and the manifest, the setup config), reinstalled through the
-scaffolder:
-
-```bash
-<python> scripts/atlas_scaffold.py plan --repo . --config <config.json>
-<python> scripts/atlas_scaffold.py apply --repo . --config <config.json>
-<python> scripts/atlas_scaffold.py verify --repo .
-```
-
-The scaffolder's own file writes are not Claude tool calls, so the guard
-never intercepts them.
+A change to the permission rules, a hook, the secret scan, or `CLAUDE.md`
+follows the plan-and-review route in `docs/agents/planning.md`. The human
+approves each edit when it's prompted. If auto mode refuses the edit, the human
+makes it. The log records the change, with its PR.
 
 ## Exceptions
 
-A human-approved exception records authorizer, exact action, environment,
-scope, and expiry in the ticket or spec. Conversation-only approval is invalid.
-Do not weaken a hook or permission rule to grant yourself authority.
-<!-- atlas-v3:guardrails:end -->
+A human-approved exception records the authorizer, the exact action, the
+environment, the scope, and the expiry, in the log or the ticket.
+Conversation-only approval is invalid. Never weaken a rule to grant yourself
+authority.

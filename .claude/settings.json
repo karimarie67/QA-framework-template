@@ -1,62 +1,70 @@
 {
-  "hooks": {
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "command": "if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" file; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; if py -3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then py -3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" file; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; if python -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" file; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; echo 'Atlas guardrail could not start: no working Python interpreter' >&2; exit 2",
-            "shell": "bash",
-            "timeout": 5,
-            "type": "command"
-          }
-        ],
-        "matcher": "Read|Edit|Write|NotebookEdit|Grep|Glob"
-      },
-      {
-        "hooks": [
-          {
-            "command": "if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" bash; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; if py -3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then py -3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" bash; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; if python -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" bash; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; echo 'Atlas guardrail could not start: no working Python interpreter' >&2; exit 2",
-            "shell": "bash",
-            "timeout": 5,
-            "type": "command"
-          }
-        ],
-        "matcher": "Bash"
-      },
-      {
-        "hooks": [
-          {
-            "command": "if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" mcp; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; if py -3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then py -3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" mcp; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; if python -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' </dev/null >/dev/null 2>&1; then python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/atlas/guard.py\" mcp; rc=$?; if [ \"$rc\" -ne 0 ]; then echo 'Atlas guardrail failed to run (exit '\"$rc\"')' >&2; exit 2; fi; exit 0; fi; echo 'Atlas guardrail could not start: no working Python interpreter' >&2; exit 2",
-            "shell": "bash",
-            "timeout": 5,
-            "type": "command"
-          }
-        ],
-        "matcher": "mcp__.*"
-      }
-    ]
-  },
   "permissions": {
-    "ask": [
-      "Edit(CLAUDE.md)",
-      "Bash(git worktree remove*)",
-      "Edit(.atlas/manifest.json)",
-      "Edit(.claude/worktrees/*/*/.atlas/manifest.json)",
-      "Edit(.claude/hooks/**)",
-      "Edit(.claude/worktrees/*/*/.claude/hooks/**)",
-      "Edit(.claude/settings.json)",
-      "Edit(.claude/worktrees/*/*/.claude/settings.json)",
-      "Edit(.githooks/**)",
-      "Edit(.claude/worktrees/*/*/.githooks/**)",
-      "Edit(assets/scaffold/.claude/hooks/**)",
-      "Edit(assets/scaffold/.githooks/**)"
-    ],
     "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.production)",
+      "Read(playwright/.auth/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Edit(**/.env.staging)",
+      "Edit(**/.env.production)",
+      "Edit(playwright/.auth/**)",
+      "Edit(.git/**)",
       "Bash(git push --force*)",
+      "Bash(git push * --force*)",
       "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
       "Bash(git push --no-verify*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git push * HEAD:main*)",
+      "Bash(git push * --delete*)",
       "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n *)",
+      "Bash(git commit * -n)",
+      "Bash(git -c *)",
+      "Bash(git -C *)",
+      "Bash(git config *hooksPath*)",
+      "Bash(git config *remote.*)",
+      "Bash(git config *url.*)",
+      "Bash(git config *credential*)",
+      "Bash(git remote add*)",
+      "Bash(git remote set-url*)",
+      "Bash(git remote remove*)",
+      "Bash(git remote rm*)",
+      "Bash(git remote rename*)",
+      "Bash(chmod *.githooks*)",
+      "Bash(rm *.githooks*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout -f*)",
+      "Bash(git branch -D*)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
       "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)",
+      "Bash(gh auth*)",
+      "Bash(gh secret*)",
+      "Bash(git push origin main*)",
+      "Bash(git push -u origin main*)",
+      "Bash(git push --set-upstream origin main*)",
+      "Bash(git push *:main*)",
+      "Bash(git push origin develop*)",
+      "Bash(git push -u origin develop*)",
+      "Bash(git push --set-upstream origin develop*)",
+      "Bash(git push *:develop*)",
+      "Bash(git push origin master*)",
+      "Bash(git push -u origin master*)",
+      "Bash(git push --set-upstream origin master*)",
+      "Bash(git push *:master*)",
+      "Bash(git config *hookspath*)",
       "Bash(glab mr merge*)",
       "Bash(cdk deploy*)",
       "Bash(*cdk deploy*)",
@@ -124,12 +132,24 @@
       "Bash(*tofu taint*)",
       "Bash(tofu untaint*)",
       "Bash(*tofu untaint*)",
-      "Bash(git push origin main*)",
-      "Bash(git push -u origin main*)",
-      "Bash(git push origin develop*)",
-      "Bash(git push -u origin develop*)",
-      "Bash(git push origin master*)",
-      "Bash(git push -u origin master*)"
+      "Bash(*aws * delete*)",
+      "Bash(*gcloud * delete*)",
+      "Bash(*az * delete*)"
+    ],
+    "ask": [
+      "Bash(git restore*)",
+      "Bash(gh issue close*)",
+      "Bash(gh project item-edit*)",
+      "Bash(git worktree remove*)",
+      "Bash(gh api graphql*)",
+      "Bash(gh api * -X *)",
+      "Bash(gh api * --method *)",
+      "Edit(CLAUDE.md)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)",
+      "Edit(.githooks/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(scripts/hooks-self-test.sh)"
     ]
   }
 }

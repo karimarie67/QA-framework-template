@@ -1,52 +1,40 @@
-<!-- atlas-v3:planning:start -->
 # Repository planning profile
 
-This document is the repository's scoped planning profile. Each entry has the
-authority named by its classification; the document is not blanket mandatory
-policy.
-
-Read this guide before clarifying, researching, prototyping, specifying,
-decomposing, technically planning, or red-team reviewing proposed work. It
-routes repository-specific concerns; generic planning mechanics remain in the
-invoked skill.
+Read this before planning a change. Each entry has the authority its
+classification names; the document isn't blanket mandatory policy.
 
 | Classification | Trigger | Required consideration |
 |---|---|---|
 | discovered repository fact | Deployment or release changes | Plan rollout, rollback, observability, and operational verification. |
-| Atlas recommendation | User-interface changes | Confirm accessibility, responsive behavior, visual evidence, and end-to-end coverage. |
-| Atlas recommendation | Ticket lacks a clear problem, outcome, or bounded decision | Return to /grill-with-docs, Wayfinder, /to-spec, or /to-tickets as appropriate. |
-| confirmed team policy | Change to .github/workflows/, dashboards/scripts/generate-dashboard.js, or merge-branches.yml | Require red-team review before implementation; treat as risky per the confirmed red_team_policy. |
+| recommendation | User-interface changes | Confirm accessibility, responsive behavior, visual evidence, and end-to-end coverage. |
+| recommendation | A ticket lacks a clear problem, outcome, or bounded decision | Clarify it with the human before planning (for example with `/grilling`). |
+| confirmed team policy | A change to `.github/workflows/`, the dashboard generator or its publish step (`dashboards/scripts/`, the `update-dashboard` job), the guardrails (`docs/agents/guardrails.md`), or a new spec file | Plan and review it before building (below). |
 
-Classifications have distinct authority: confirmed team policy is mandatory;
-Atlas recommendations are proposals; discovered repository facts are evidence;
-unresolved questions must not be silently converted into policy.
+Confirmed team policy is mandatory; recommendations are proposals; discovered
+repository facts are evidence; an unresolved question must not silently become
+policy.
 
-## Work-package plan contract
+## Plan and review
 
-`/atlas-plan <ticket-epic-or-spec>` reads the complete stable contract, existing
-technical or execution plan, dependencies, decisions, and relevant repository
-areas. For tracked work it also reads state, comments, linked parent specs, and
-applicable children. Its plan covers intent, affected areas and interfaces,
-ordered steps, declared scope, dependencies, AC and DoD coverage, run surface,
-verification commands, real-dependency checks, fixtures, and human
-prerequisites. It preserves the stable contract and adequate existing plan
-content.
+A change the policy above covers:
 
-Return an unclear or unbounded work package to `/grill-with-docs`, Wayfinder,
-`/to-spec`, or `/to-tickets`; a stable repository spec is a valid input, but
-`/atlas-plan` does not invoke those flows or create product specs or child
-tickets from unresolved material.
+1. **Plan.** Write `docs/plans/<name>.md`: why, what changes and in which
+   files, what could go wrong and what stops each risk, and the exact
+   verification (commands, and the evidence location).
+2. **Review.** Give the plan to an independent reviewer: a fresh agent that
+   reads only the plan, the files it changes, and the repo's rules, never the
+   planning conversation. It reports findings, most severe first, each with a
+   concrete failure scenario. Re-review when the answers change the design
+   materially.
+3. **Answer every finding** in the plan (a table at its end), revise it, and
+   get the human's approval before building.
+4. **Build and verify** as planned. Prove each new test can fail. Log the
+   result.
 
-## Review and publication
+Routine test-spec edits in an existing file and documentation-only updates
+skip the review.
 
-Red-team policy: Required for changes to CI/CD workflows (.github/workflows/), the dashboard auto-publish flow (dashboards/scripts/generate-dashboard.js and the update-dashboard job), and merge/branch-protection workflows (merge-branches.yml). Skipped for routine test-spec additions and documentation-only updates..
-
-Storage: **tracker**. Drafts before approval:
-**true**. A repository spec uses
-the planning section of sibling `execution.md`; tracked work uses the configured
-storage. Exact file or tracker mutations are previewed before publication. Read
-`docs/agents/issue-tracker.md` for the authoritative approval, persistence, and
-ticket status rules, `docs/agents/triage-labels.md` for decomposition,
-`docs/agents/domain.md` for terminology, and `docs/agents/testing.md` for AC,
-DoD, fixture, and verification design.
-<!-- atlas-v3:planning:end -->
+Before creating or decomposing tickets, read `docs/agents/issue-tracker.md`
+and `docs/agents/triage-labels.md`; for terminology, `docs/agents/domain.md`;
+for acceptance criteria, fixtures, and verification design,
+`docs/agents/testing.md`.

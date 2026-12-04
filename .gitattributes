@@ -1,4 +1,5 @@
-# atlas-v3:gitattributes:start
+# The git hooks and shell scripts run under bash, which can't run a file
+# checked out with Windows (CRLF) line endings: keep them LF everywhere.
 .githooks/** text eol=lf
-.claude/hooks/** text eol=lf
-# atlas-v3:gitattributes:end
+scripts/*.sh text eol=lf
+test-results/**/*.sh text eol=lf

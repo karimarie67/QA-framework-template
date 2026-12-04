@@ -1,10 +1,35 @@
-#!/bin/sh
-dir=$(cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=/dev/null
-. "$dir/_atlas_python.sh"
-if [ -z "$ATLAS_PYTHON" ]; then
-  echo "BLOCKED: .githooks/commit-msg found no working Python interpreter (tried python3, py -3, python)" >&2
+#!/usr/bin/env bash
+# commit-msg: a conventional commit subject, 100 characters at most:
+#   type(scope)?!?: summary
+# with type one of feat, fix, docs, style, refactor, perf, test, build, ci,
+# chore, revert. Merge and revert commits, and fixup!/squash!/amend! commits,
+# pass as git writes them.
+#
+# Activate once per clone: git config core.hooksPath .githooks
+# Tested by scripts/hooks-self-test.sh.
+set -euo pipefail
+
+file=${1:?usage: commit-msg <message file>}
+subject=''
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in
+    '' | '#'*) continue ;;
+  esac
+  subject=$line
+  break
+done < "$file"
+
+case "$subject" in
+  'Merge '* | 'Revert '* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?!?: [^ ].*$'
+if ! [[ $subject =~ $pattern ]]; then
+  echo "commit-msg: the subject isn't a conventional commit: '$subject'" >&2
+  echo 'Use type(scope): summary, e.g. "fix(forms): read the label exactly". Types: feat fix docs style refactor perf test build ci chore revert.' >&2
   exit 1
 fi
-# shellcheck disable=SC2086
-exec $ATLAS_PYTHON "$dir/commit-msg.py" "$@"
+if [ "${#subject}" -gt 100 ]; then
+  echo "commit-msg: the subject is ${#subject} characters; keep it to 100 or fewer." >&2
+  exit 1
+fi

@@ -1,10 +1,52 @@
-#!/bin/sh
-dir=$(cd -- "$(dirname -- "$0")" && pwd)
-# shellcheck source=/dev/null
-. "$dir/_atlas_python.sh"
-if [ -z "$ATLAS_PYTHON" ]; then
-  echo "BLOCKED: .githooks/pre-commit found no working Python interpreter (tried python3, py -3, python)" >&2
+#!/usr/bin/env bash
+# pre-commit: keep secrets out of commits.
+#
+# 1. Refuses staged files that hold live secrets by their nature: .env files
+#    (the templates excepted), saved login sessions, package-registry and
+#    cloud credentials, and private keys.
+# 2. Scans the staged changes with gitleaks (https://github.com/gitleaks/gitleaks,
+#    8.19 or later), redacted, and refuses the commit if it finds anything.
+#    Without gitleaks the commit is refused too: a missing scanner never
+#    passes silently. CI's secret-scan workflow scans every push as well.
+#
+# Activate once per clone: git config core.hooksPath .githooks
+# Tested by scripts/hooks-self-test.sh.
+set -euo pipefail
+
+refused=''
+while IFS= read -r -d '' path; do
+  name=${path##*/}
+  case "$path" in
+    playwright/.auth/*) refused="$refused  $path"$'\n'; continue ;;
+  esac
+  case "$name" in
+    .env.example | .env.sample | .env.template | *.pub) ;;
+    .env | .env.* | .npmrc | .pypirc | credentials | credentials.* | id_rsa* | id_ed25519* | *.pem | *.p12 | *.pfx | *.key)
+      refused="$refused  $path"$'\n' ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ -n "$refused" ]; then
+  printf 'pre-commit: refusing files that hold live secrets:\n%s' "$refused" >&2
+  echo 'Unstage them (git restore --staged <file>). Secrets go in CI secrets or a git-ignored .env.' >&2
   exit 1
 fi
-# shellcheck disable=SC2086
-exec $ATLAS_PYTHON "$dir/pre-commit.py" "$@"
+
+if ! command -v gitleaks > /dev/null 2>&1; then
+  echo 'pre-commit: gitleaks is not installed, so the commit is refused.' >&2
+  echo 'Install it (macOS: brew install gitleaks), then commit again.' >&2
+  exit 1
+fi
+version=$(gitleaks version 2> /dev/null | sed -E 's/^v//')
+major=${version%%.*}
+minor=${version#*.}
+minor=${minor%%.*}
+if ! [[ $major =~ ^[0-9]+$ && $minor =~ ^[0-9]+$ ]] || [ "$major" -lt 8 ] || { [ "$major" -eq 8 ] && [ "$minor" -lt 19 ]; }; then
+  echo "pre-commit: gitleaks 8.19 or later is needed (found '${version:-unknown}')." >&2
+  exit 1
+fi
+
+if ! gitleaks git --staged --redact --no-banner --exit-code 1 . >&2; then
+  echo 'pre-commit: gitleaks found a likely secret in the staged changes (shown redacted above). Remove it before committing.' >&2
+  exit 1
+fi

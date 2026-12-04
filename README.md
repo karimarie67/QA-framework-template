@@ -14,7 +14,7 @@ What an Engagement gets:
   that traces story → test case → test.
 - **Claude Code skills** that set up an Engagement step by step, and import a
   client's existing manual test cases.
-- **Atlas guardrails** that keep agent-driven work safe: no force-pushes, no
+- **Guardrails** that keep agent-driven work safe: no force-pushes, no
   secrets in the repo, and changes that land through reviewed PRs.
 
 ## Starting an Engagement
@@ -130,27 +130,20 @@ sites, logins, proving each test can fail) is in
   issues, labels, and the board.
 - [Running an Engagement with Jira](./docs/jira.md): for a client who tracks
   work in Jira instead of GitHub Issues.
-- [`QA-jahnelgroup`](https://github.com/karimarie67/QA-jahnelgroup): a
-  finished Engagement built with `/new-engagement`, to see the end result.
 
-<!-- atlas-v3:readme:start -->
-## Atlas
+## Guardrails
 
-This repo uses Atlas, a Claude Code plugin that acts as a shared path for AI-assisted development — generated, customizable policies, guidelines, and guardrails that keep agent-driven work safe and consistent without locking teams into one rigid workflow. Read [`docs/atlas-operators-guide.md`](./docs/atlas-operators-guide.md) for how to work in this repo, in plain language, and the **Atlas** section in [`CLAUDE.md`](./CLAUDE.md) for the policy the agents follow.
+The agents follow [`CLAUDE.md`](./CLAUDE.md) and [`docs/agents/`](./docs/agents/). Three layers enforce the rules that matter most, all open source ([`docs/agents/guardrails.md`](./docs/agents/guardrails.md)):
 
-**Before working in this repo:**
-
-1. **Activate git hooks** (one-time, per clone):
+1. **Git hooks: activate them once per clone, and install gitleaks.**
 
    ```bash
-
    git config core.hooksPath .githooks
-
+   brew install gitleaks        # or your platform's package; 8.19 or later
    ```
 
-   These block a handful of destructive git operations before they run.
+   They scan each commit for secrets with [gitleaks](https://github.com/gitleaks/gitleaks), check the commit subject, and refuse pushes straight to `main`. A commit fails if gitleaks isn't installed.
 
-2. **Claude Code hooks** are already configured in `.claude/settings.json` — they guard against risky file, shell, and MCP actions during agent sessions. See `docs/agents/guardrails.md` if you need to change them.
+2. **Claude Code permission rules** in `.claude/settings.json` stop an agent reading secret files, force-pushing, pushing to `main`, or merging PRs.
 
-Everything Atlas generated here — hooks, the `CLAUDE.md` section, `docs/agents/` — is a **base recommendation**, not fixed policy. Adapt it to this project's actual needs and processes.
-<!-- atlas-v3:readme:end -->
+3. **A CI secret scan** (`.github/workflows/secret-scan.yml`) runs gitleaks over every push and PR.

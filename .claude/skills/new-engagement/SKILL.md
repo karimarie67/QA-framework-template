@@ -30,12 +30,12 @@ every box ticked except the client agreement.
 
 | Kickoff checklist item | Ticked in |
 |---|---|
-| Git hooks activated | step 1 |
+| Git hooks activated and gitleaks installed | step 1 |
 | Site config replaced | step 3 |
 | Labels created; Project board created; `config.yml` links point at the Engagement's channels | step 4 |
 | Browser e2e jobs enabled on push and PR | step 5 |
 | `npm run coverage` run and `docs/coverage-map.md` committed | step 7 |
-| `README.md` rewritten for the Engagement | step 8 |
+| `README.md` rewritten for the Engagement | step 2 (step 8 checks it's current) |
 | Brief filled in and agreed with the client contact | the client agreement hand-off, after step 8 |
 
 ### Hand-offs in this skill
@@ -43,40 +43,60 @@ every box ticked except the client agreement.
 On top of merging each PR and approving guardrail-file edits (see
 `shared-rules.md`):
 
-- Activating git hooks: `git config core.hooksPath .githooks`. The guardrail
-  blocks the agent from any hook-path command, including reads, so check
-  `.git/config` directly.
+- Activating git hooks: `git config core.hooksPath .githooks`, and installing
+  gitleaks 8.19 or later (`brew install gitleaks`, or a release from
+  github.com/gitleaks/gitleaks): the pre-commit hook refuses every commit
+  without it. The permission rules deny the agent any hook-path command, so
+  check `.git/config` directly, and `gitleaks version`.
 - Adding the project board's Board view (grouped by Status). GitHub's API
   can't create views.
 - Turning on auto-delete of merged branches for the new repo:
   `gh repo edit <owner/repo> --delete-branch-on-merge`. Repo settings are the
   human's. Without it, a stacked PR whose parent merged first lands on the
   parent's branch, not on `main`, and has to be re-landed.
-- Adopting an approved edit to a guard or git-hook file, when the verify
-  check below names one as needing it:
-  `/setup-atlas adopt <file> --approval <PR URL> --approver "<name>"`. That
-  skill is user-invoked; the agent can't run it. Adopt covers the installed
-  guard and git-hook files, and refuses the rest, `CLAUDE.md` included.
 - Agreeing the brief and the user stories with the client contact.
 
-### Checking an approved edit
+## The README
 
-After a PR with a `CLAUDE.md` or `.atlas/manifest.json` edit merges, run the
-Atlas **verify** check on the updated `main` of the Engagement repo. It's not a
-hand-off: the check is read-only, so the agent runs it. `setup-atlas` has no
-`verify` command to find, and `/verify` is something else. Verify is the
-script that section 4 ("Verify") of the `setup-atlas` skill runs:
+The template's `README.md` describes the Framework: how to create an
+Engagement, and the template's own commands. In an Engagement it's the front
+door for the client and anyone who joins, so step 2 replaces it, and it stays
+current from then on. Don't leave it for close-out: an import can run for
+weeks before step 8, and one Engagement carried the template's README for six.
+`npm run test:template-check` fails an Engagement (a repo with
+`docs/engagement-brief.md`) whose README still has the template's title or
+has lost its Guardrails section (`scripts/readme-check.js`).
 
-```
-root=$(dirname "$(dirname "$(dirname "$(find ~/.claude/plugins -path '*/skills/setup-atlas/SKILL.md' -not -path '*/.trash/*' | head -1)")")")
-CLAUDE_PLUGIN_ROOT="$root" python3 "$root/scripts/atlas_scaffold" verify --repo .
-```
+What it holds:
 
-It prints JSON. Top-level `"passed": true` is the result to log, with the
-number of checks. An edited Atlas-managed section (`CLAUDE.md`,
-`docs/agents/*`, the operators guide) shows as `"sanctioned_drift": true`
-("sanctioned drift (preserved edit)"): setup keeps it on reruns, and nothing
-more is needed. Hand off an adopt (above) only for a file a failed check names.
+- **What the repo tests, and on which devices:** the site and its
+  environments, by name and URL, and the Playwright projects for each.
+- **The rules the tests keep:** read-only or what the client allows, the
+  test accounts' rules, the request rate, and where they're enforced in code.
+- **Where things stand:** links that are always current (GitHub issue
+  searches by label for the stories, the Test Case issues automated and still
+  to automate, and the findings; the coverage map; the dashboard), one dated
+  line of counts, and what's red on purpose and why.
+- **Where things are:** the brief, the log, the plans, the handbook, the
+  board, the coverage map, the dashboard, the Site config, and the evidence.
+- **How to run each suite,** including headed and one spec at a time, the
+  local `.env` for a login (from `.env.example`, never its values), and what
+  CI runs when.
+- **What to do going forward:** a new finding, triage, a red test turning
+  green, a test going red unexpectedly, an intended site change, and proving
+  a new test can fail.
+- **The Guardrails section,** kept from the template: the git-hook
+  activation, the permission rules, and the secret scan.
+
+Link to the brief and the log rather than copying facts from them, so the
+README can't drift from them. Write it for a reader who has never seen the
+Framework: name the client's site, not the template, and leave out the
+Framework's history and other Engagements.
+
+**Keeping it current.** A PR that changes something the README describes (a
+new spec area or environment, the CI schedule, a run command, a new kind of
+doc) updates it in the same PR. Refresh the dated counts line when you
+relabel an import batch (`/import-test-cases` step 7) and at close-out.
 
 ## Steps
 
@@ -92,7 +112,7 @@ Run `gh repo view --json isTemplate`.
   `gh repo create <owner/repo> --template <this repo> --clone --private` (or
   `--public`, as they said). Work in the new clone from here.
 
-**Rename the Atlas framing.** The new repo inherits the template's: it calls
+**Rename the framing.** The new repo inherits the template's: it calls
 itself `QA-framework-template`, names the template repo as its issue tracker,
 and describes itself as the generic template. Agents read those files as
 instructions, so a stale name sends them to the wrong repo (a bare `#N` means
@@ -102,18 +122,14 @@ to the new repo's, and describe it as the Engagement for the site:
 
 - `CLAUDE.md`: the issue tracker's repo; the workspace, repository, and
   protected-branch names; and the repository framing.
-- `.atlas/manifest.json`: the repository `id`.
-- `docs/agents/issue-tracker.md` and `docs/atlas-operators-guide.md`: the
-  repository name, and what the repo is for.
+- `docs/agents/issue-tracker.md`: the repository name.
 - `CONTEXT.md`: its title and opening line. The vocabulary stays.
 - `package.json`: `name` and `description`. Then run `npm install`, so
   `package-lock.json` follows.
 - `scripts/template-check.js`: the name in its header comment.
 
 Keep mentions that say where the repo came from. Hand off the approval of the
-`CLAUDE.md` and manifest edits, and after the PR merges, run the verify check
-(see "Checking an approved edit"). Verify accepts the rename, the manifest's
-repository `id` included, so there's normally nothing to adopt. The framing's
+`CLAUDE.md` edit (a guardrail file: see `shared-rules.md`). The framing's
 structure and rules name the template's specs and projects; step 3 brings them
 up to date.
 
@@ -125,11 +141,15 @@ Engagement's. List it with `git ls-files test-results`, and remove it with
 this Engagement's first rows on its dashboard. CI owns `dashboards/` from here
 on.
 
+**Remove the template's plans.** `docs/plans/` holds the plans for the
+template's own reviewed changes, not this Engagement's: `git rm -r docs/plans`.
+The Engagement's first plan recreates the folder.
+
 Then run `npm run test:unit`, `npm run test:template-check`, and `npm run
 lint`, hand off the git hooks, and start the log.
 
 **Done when:** the new repo exists, the three self-checks pass, the hooks are
-active, the framing names the new repo, and step 1's log entry records the
+active and gitleaks is installed, the framing names the new repo, and step 1's log entry records the
 count of `TODO(Engagement)` markers left. The framing check is:
 
 ```
@@ -165,9 +185,15 @@ on the file, and draft the brief's scope from the section list it prints (each
 section with its case count) instead of guessing it from the probe alone.
 Otherwise draft the scope from the probe as usual.
 
-**Done when:** every section of the brief is filled in or explicitly `TBD`, and
+**Write the Engagement's README** (see "The README" above) from the brief. At
+this point "Where things stand" says the kickoff is under way and links to the
+log; the sections that need the Site config or CI (the projects, the run
+commands, the schedule) say so, and steps 3 and 5 fill them in.
+
+**Done when:** every section of the brief is filled in or explicitly `TBD`;
 the read-only rule (or what the client allows instead) is in the Environments
-table's "What we may do there".
+table's "What we may do there"; and `README.md` is the Engagement's, and
+`npm run test:template-check` passes.
 
 ### 3. Replace the Site config
 
@@ -194,9 +220,9 @@ Three small, independent pieces in one step and one PR:
 1. **Labels:** `npm run labels:setup -- <owner/repo> --dry-run`, read it, then
    without `--dry-run`.
 2. **Project board:** `npm run board:setup -- <owner/repo>`. Hand off the Board
-   view. The script prints the human-only Status option ids for
-   `.atlas/manifest.json` `human_only_state_ids`. Offer that edit as a guardrail
-   hand-off; it's optional, because the state names are already listed.
+   view. The script prints the human-only Status option ids, for reference:
+   `In QA` and `Done` stay human-only by the rules in `CLAUDE.md` and the ask
+   rule on `gh project item-edit`.
 3. **Issue form contact links:** replace the placeholders in
    `.github/ISSUE_TEMPLATE/config.yml` with the Engagement's channels. Until
    there are real ones, link the brief, the handbook, and the board.
@@ -244,8 +270,7 @@ TC_AUTH_002 and TC_AUTH_003 run rather than skip.
 Ask the human how to treat a test that fails on a known site defect: leave it
 **red** (honest, and the default), or mark it as a known failure linked to its
 bug. Update the brief's "When the tests run", and the "When" and "Coverage"
-columns of the commands table in `docs/agents/testing.md` (an Atlas-managed
-section, so its edit shows as sanctioned drift and needs nothing more).
+columns of the commands table in `docs/agents/testing.md`.
 
 **Done when:** the PR's CI has run, every red check is a known defect, and the
 brief and `testing.md` describe what CI now runs.
@@ -302,30 +327,14 @@ After the step 7 PR merges:
   (passed), `unexpected` (failed), `flaky`, and `skipped` stats. The pass rate
   leaves skipped tests out (passed ÷ (total − skipped)), and a test's time is
   its last attempt's, marked "×2" when CI retried it.
-- **Rewrite `README.md`** as the Engagement's front door. It still describes
-  the template: how to create an Engagement, and the Framework's history.
-  Replace that with:
-  - what the repo tests, and on which devices;
-  - where things stand: the stories and test cases, the known defects, and any
-    check that's red on purpose;
-  - the rules the tests keep (read-only, no staging, rate limits);
-  - where things are: the brief, the log, the board, the coverage map, the
-    dashboard, and the Site config;
-  - how to run each suite, and what CI runs when;
-  - what to do going forward: triage, a red test turning green, a new defect,
-    and an intended site change.
-
-  Link to the brief and the log rather than copying facts from them. Carry the
-  Atlas section over byte for byte: setup manages everything between its
-  `atlas-v3:readme` markers. Prove it. Before you rewrite, save the block with
-  `sed -n '/atlas-v3:readme:start/,/atlas-v3:readme:end/p' README.md` into a
-  scratch file, do the same after, and `diff` the two: no output means it's
-  intact.
+- **Bring the README up to date** (see "The README" above): check each
+  section against the repo as it now stands, refresh the dated counts line,
+  and list what's red on purpose.
 - Hand off the client agreement.
 
 **Done when:** every test case is `test-automated`; the dashboard's pass, fail,
-and skip counts match the latest run; the README describes the Engagement, not
-the template, and its Atlas block is unchanged; and every box in the Kickoff
+and skip counts match the latest run; the README describes the Engagement as
+it now stands, and keeps its Guardrails section; and every box in the Kickoff
 checklist is ticked except the client agreement.
 
 ### After the client agrees

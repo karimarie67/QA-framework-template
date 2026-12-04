@@ -1,0 +1,1 @@
+# gitleaks dir . --redact over the working tree (2026-12-03T16:58Z), gitleaks 8.30.1: findings: 0, exit 0
