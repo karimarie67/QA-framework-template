@@ -47,6 +47,12 @@ wasn't a test on purpose, but it shows the deny list in this branch's
 settings is in force. Side effect noted: that rule also blocks reading the
 setting, not just changing it.
 
+A second, while committing this file: a `git commit -m "..."` whose message
+contained " -n " was denied by Bash(git commit * -n *). That's a real
+skipped-hooks rule firing on a real commit, and also a false positive: the
+rule matches the message text. The commit went through with the message
+reworded.
+
 ## 4. Tests
 node --test tests/unit/settings.test.js tests/unit/hooks-self-test.test.js
   .claude/settings.json
