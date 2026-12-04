@@ -38,6 +38,8 @@ Thumbs.db
 
 # Claude Code's working copies.
 .claude/worktrees/
+# Local session state.
+.claude/atlas-state/
 # Committed proof of work: keep test-results/ trackable even if a broader
 # rule above ever ignores it. The first line re-includes the folder, the
 # second what's in it.
