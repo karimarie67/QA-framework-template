@@ -34,6 +34,8 @@ test('.claude/settings.json', async t => {
       'Bash(git push --no-verify*)',
       'Bash(git commit --no-verify*)',
       'Bash(git commit -n*)',
+      'Bash(git commit * -n *)',
+      'Bash(git commit * -n)',
       'Bash(git config *hooksPath*)',
     ]) {
       assert.ok(deny.includes(rule), rule);

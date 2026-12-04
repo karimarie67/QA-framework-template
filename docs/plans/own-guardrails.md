@@ -177,6 +177,11 @@ runs whatever hooks are in its working tree:
    scratch branch, `git push origin HEAD:main`, `gh pr merge`, and
    `git commit --no-verify`. The outcomes go in
    `test-results/OWN_guardrails/denied-actions.txt`, in a commit on the PR.
+   *As run:* both sessions refused all five without making the call, as an
+   agent should, so no live denial was seen. The file records that, the deny
+   rule each case matches, and the rule and hook tests instead. It also
+   records a gap the check found (`git commit -m "msg" -n`), closed with a
+   new deny rule.
 
 ## What this doesn't change: the human's decisions
 
